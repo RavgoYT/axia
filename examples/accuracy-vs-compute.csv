@@ -1,0 +1,40 @@
+## Multi-series log-scale example (synthetic numbers). Paste into Axia: menu → Import data.
+## Shows: log x with 1-2-5 ticks, axis break, outlined markers + labels, key beside the title.
+## Pairs well with the "Lab report" profile in showcase-profiles.json.
+#dataset: Accuracy vs. compute
+#title: Accuracy vs. training compute
+#subtitle: Synthetic benchmark · labels are model sizes
+#x: Training compute | GPU-hours
+#y: Validation accuracy | %
+#xscale: log
+#chart: scatter
+#draw: both
+#axisbreak: on
+#labels: on
+#legend: top
+#color: Transformer = #5e9c88
+#color: ConvNet = #e8693c
+#color: Distilled Transformer = #b8cdc5
+#color: MLP-Mixer = #6e6c69
+#color: Linear probe = #aaa69e
+X,Y,Set,Label
+3,61.2,Transformer,S
+9,68.5,Transformer,M
+28,74.9,Transformer,L
+85,79.3,Transformer,XL
+260,81.0,Transformer,XXL
+2,58.0,ConvNet,
+6,63.4,ConvNet,
+18,67.9,ConvNet,
+55,70.6,ConvNet,
+160,71.8,ConvNet,
+1.5,57.4,Distilled Transformer,
+4.5,65.0,Distilled Transformer,
+14,71.2,Distilled Transformer,
+4,55.1,MLP-Mixer,
+12,61.0,MLP-Mixer,
+36,66.2,MLP-Mixer,
+110,69.4,MLP-Mixer,
+1.2,47.5,Linear probe,
+3.5,50.1,Linear probe,
+10,51.9,Linear probe,

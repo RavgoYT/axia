@@ -361,7 +361,7 @@ export default function App() {
           <div className="header-island">
             <div className="header-island-label">
               <h1 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>
-                graphtool
+                Axia
               </h1>
               <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
                 research &amp; lab graphing
@@ -390,7 +390,7 @@ export default function App() {
           <button className="header-island-label" onClick={actions.goHome} title="Back to your graphs"
             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}>
             <h1 style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)', letterSpacing: '0.01em', whiteSpace: 'nowrap' }}>
-              graphtool
+              Axia
             </h1>
             <span style={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 9, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
               research &amp; lab graphing

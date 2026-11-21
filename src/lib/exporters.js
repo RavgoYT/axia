@@ -1139,7 +1139,7 @@ ${libTag}
   .dash{display:inline-block;width:22px;height:0;margin-right:7px;vertical-align:3px}
   .legend-row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px;margin-top:12px;font-size:13px;color:var(--muted)}
   .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 24px;margin-bottom:14px}
-  .head .tb{flex:1 1 180px;min-width:0}.head .sub{margin:0}
+  .head .tb{flex:1 0 auto;max-width:100%;min-width:0}.head .sub{margin:0}
   .head .legend-row{margin:0 0 2px auto;justify-content:flex-end;max-width:75%}
   .isles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:12px}
   .isle{background:var(--isle);border:1px solid var(--border);border-radius:10px;padding:11px 13px}

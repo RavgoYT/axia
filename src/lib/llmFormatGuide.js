@@ -2,7 +2,7 @@
 // complete graph via "Import data" (lib/graphImport.js). Keep in sync with
 // the parser. Also saved as LLM_IMPORT_FORMAT.md in the project root.
 
-export const LLM_FORMAT_GUIDE = `You are writing data for "graphtool", a graphing app. Output ONE plain-text CSV block (no markdown fences, no prose) in this format so it imports as a complete graph.
+export const LLM_FORMAT_GUIDE = `You are writing data for Axia, a graphing app. Output ONE plain-text CSV block (no markdown fences, no prose) in this format so it imports as a complete graph.
 
 STRUCTURE
 - Lines starting with "#key: value" are settings. Lines starting with "##" are comments.
@@ -23,7 +23,7 @@ SETTINGS (all optional)
 #subtitle: <one-line description under the title>
 #x: <x axis label> | <unit>          e.g.  #x: Time | s
 #y: <y axis label> | <unit>          e.g.  #y: Altitude | m
-#chart: line | scatter               line = connected points (default for sorted time series)
+#chart: line | scatter | bar         line = connected points (default for sorted time series)
 #xscale: linear | log
 #yscale: linear | log
 #xrange: <min>, <max>                leave a side empty for auto, e.g.  #yrange: 0,
@@ -44,6 +44,14 @@ SETTINGS (all optional)
 #hide: <series name>, <series name>  start these series hidden
 #legend: top | bottom | top-right | top-left | bottom-right | bottom-left | hidden   (top/bottom = a row above/below the plot; the others float inside it)
 #axisbreak: on | off
+
+BAR CHARTS (#chart: bar)
+- Header: Category, Value, Value-err, Set, Part — X/Category holds the category NAME (text), Y/Value the number.
+- One Set per group of bars (they sit side by side per category). Rows sharing a category AND Set with different Part names stack into one bar.
+#bars: grouped | stacked             stacked = a category's Sets pile into one bar
+#orientation: vertical | horizontal
+#values: on | off                    print each bar's value on it (default on)
+#barcolors: series | category        color by Set (use this with several Sets) or by category
 
 RULES
 - Numbers only in X, X-err, Y, Y-err (no units, no thousands separators, "." decimal point). Leave an error cell empty if unknown.

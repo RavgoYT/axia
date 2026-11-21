@@ -1,0 +1,65 @@
+{
+  "format": "graphtool-library",
+  "version": 2,
+  "exportedAt": 1795248000000,
+  "graphs": [],
+  "styleProfiles": {
+    "defaultId": "axia",
+    "profiles": [
+      {
+        "id": "sp_lab_report",
+        "name": "Lab report",
+        "updatedAt": 1795248000000,
+        "settings": {
+          "chartBgColor": "#e7e5df",
+          "chartLineHex": "#a8a7a1",
+          "chartAxisLabelHex": "#5d5c58",
+          "chartGridThickness": 1,
+          "gridLines": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "titleAlign": "left",
+          "fontSizes": {
+            "title": 21,
+            "subtitle": 13,
+            "axis": 12,
+            "tick": 10
+          },
+          "legendPosition": "top",
+          "markerStyle": "outlined",
+          "errorBars": "auto",
+          "pointLabels": true,
+          "xyAxisBreak": false
+        }
+      },
+      {
+        "id": "sp_risograph",
+        "name": "Risograph",
+        "updatedAt": 1795248000000,
+        "settings": {
+          "chartBgColor": "#f4ecdf",
+          "chartLineHex": "#d9c9ae",
+          "chartAxisLabelHex": "#3a2e28",
+          "chartGridThickness": 1.5,
+          "gridLines": {
+            "horizontal": true,
+            "vertical": false
+          },
+          "titleAlign": "center",
+          "fontSizes": {
+            "title": 24,
+            "subtitle": 14,
+            "axis": 13,
+            "tick": 11
+          },
+          "legendPosition": "bottom",
+          "markerStyle": "outlined",
+          "errorBars": "bars",
+          "pointLabels": true,
+          "xyAxisBreak": false
+        }
+      }
+    ]
+  }
+}

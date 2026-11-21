@@ -1167,24 +1167,31 @@ export const errorBarPlugin = {
         // family, so the whisker's ink is computed against THIS bar's own
         // fill rather than one color for the whole dataset.
         const barFill = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i] : ds.backgroundColor;
+        // Two inks: the part INSIDE the bar contrasts with the bar's fill;
+        // the part sticking out past the bar end sits on the chart background,
+        // so it uses the label ink (a white whisker there would vanish).
+        const inside = contrastOn(barFill, ds._errColor);
+        const outside = ds._errColor || '#40403e';
+        const seg = (x1, y1, x2, y2, c) => { ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
         ctx.save();
-        ctx.strokeStyle = contrastOn(barFill, ds._errColor);
         ctx.lineWidth = 1.4;
-        ctx.beginPath();
         if (horizontal) {
-          const y = el.y;
-          ctx.moveTo(lo, y); ctx.lineTo(hi, y);
-          ctx.moveTo(lo, y - 4); ctx.lineTo(lo, y + 4);
-          ctx.moveTo(hi, y - 4); ctx.lineTo(hi, y + 4);
+          const y = el.y, end = el.x; // bar end along x
+          const a = Math.min(lo, hi), b = Math.max(lo, hi);
+          if (a < end) seg(a, y, Math.min(b, end), y, inside);
+          if (b > end) seg(Math.max(a, end), y, b, y, outside);
+          seg(lo, y - 4, lo, y + 4, lo > end ? outside : inside);
+          seg(hi, y - 4, hi, y + 4, hi > end ? outside : inside);
           ds._errPx[i] = Math.max(0, Math.max(hi, lo) - el.x);
         } else {
-          const x = el.x;
-          ctx.moveTo(x, hi); ctx.lineTo(x, lo);
-          ctx.moveTo(x - 4, hi); ctx.lineTo(x + 4, hi);
-          ctx.moveTo(x - 4, lo); ctx.lineTo(x + 4, lo);
+          const x = el.x, end = el.y; // bar top in pixels (smaller = higher)
+          const top = Math.min(lo, hi), bot = Math.max(lo, hi);
+          if (bot > end) seg(x, Math.max(top, end), x, bot, inside);
+          if (top < end) seg(x, top, x, Math.min(bot, end), outside);
+          seg(x - 4, hi, x + 4, hi, hi < end ? outside : inside);
+          seg(x - 4, lo, x + 4, lo, lo < end ? outside : inside);
           ds._errPx[i] = Math.max(0, el.y - Math.min(hi, lo));
         }
-        ctx.stroke();
         ctx.restore();
       });
     });

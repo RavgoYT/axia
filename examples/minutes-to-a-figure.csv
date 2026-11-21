@@ -1,0 +1,31 @@
+## Bar chart example. Paste into Axia: menu → Import data (or drop the file in).
+## Colors are the Risograph palette (see showcase-profiles.json).
+#dataset: Minutes to a figure
+#title: Minutes to a figure I'd actually put in a report
+#subtitle: Very scientific estimates, averaged over way too many lab reports
+#chart: bar
+#bars: grouped
+#barcolors: series
+#values: on
+#x: Task
+#y: Time | min
+#legend: top
+#color: Excel = #0078bf
+#color: Python (matplotlib) = #ffb511
+#color: Axia = #ff48b0
+Category,Value,Value-err,Set
+Scatter + linear fit,12,3,Excel
+Error bars,18,4,Excel
+Log axes,9,2,Excel
+3+ series,15,4,Excel
+Restyle for a report,25,6,Excel
+Scatter + linear fit,20,5,Python (matplotlib)
+Error bars,14,3,Python (matplotlib)
+Log axes,10,2,Python (matplotlib)
+3+ series,12,3,Python (matplotlib)
+Restyle for a report,30,8,Python (matplotlib)
+Scatter + linear fit,2,0.5,Axia
+Error bars,1,0.3,Axia
+Log axes,1,0.3,Axia
+3+ series,2,0.5,Axia
+Restyle for a report,1,0.2,Axia

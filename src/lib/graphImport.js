@@ -19,11 +19,11 @@ import Papa from 'papaparse';
 // The format guide for LLMs lives in llmFormatGuide.js — keep them in sync.
 
 const ALIASES = {
-  x:       ['x', 'xval', 'xvalue', 'time', 't', 'independent'],
+  x:       ['x', 'xval', 'xvalue', 'time', 't', 'independent', 'category', 'categories', 'cat'],
   xerr:    ['xerr', 'xerror', 'dx', 'errx', 'xuncertainty', 'xunc', 'xe', 'xsigma'],
   y:       ['y', 'yval', 'yvalue', 'value', 'val', 'dependent'],
   yerr:    ['yerr', 'yerror', 'dy', 'erry', 'err', 'error', 'uncertainty', 'unc', 'sigma', 'ye', 'ysigma'],
-  label:   ['label', 'labels', 'pointlabel', 'note', 'tag', 'annotation'],
+  label:   ['label', 'labels', 'pointlabel', 'note', 'tag', 'annotation', 'part', 'segment'],
   series:  ['set', 'series', 'seriesname', 'group', 'trace', 'run', 'legend', 'dataseries'],
   dataset: ['dataset', 'datasetname', 'graph', 'plot', 'panel', 'tab'],
 };
@@ -106,7 +106,8 @@ function applyDirective(settings, rawKey, value) {
       const t = v.toLowerCase();
       if (/^(line|lines|connected)/.test(t)) settings.chartType = 'line';
       else if (/^(scatter|points?|dots?)/.test(t)) settings.chartType = 'scatter';
-      else return `unknown chart type "${v}" (use line or scatter)`;
+      else if (/^(bars?|column)/.test(t)) settings.chartType = 'bar';
+      else return `unknown chart type "${v}" (use line, scatter or bar)`;
       return null;
     }
     case 'fit': {
@@ -167,6 +168,22 @@ function applyDirective(settings, rawKey, value) {
       else settings.lineAll = val;
       return null;
     }
+    case 'bars': case 'barmode': {
+      const m = v.toLowerCase();
+      if (!['grouped', 'stacked'].includes(m)) return `use "#bars: grouped" or "#bars: stacked"`;
+      settings.bar = { ...(settings.bar || {}), groupMode: m }; return null;
+    }
+    case 'orientation': {
+      const m = v.toLowerCase();
+      if (!['vertical', 'horizontal'].includes(m)) return `use "#orientation: vertical" or "#orientation: horizontal"`;
+      settings.bar = { ...(settings.bar || {}), orientation: m }; return null;
+    }
+    case 'values': case 'valuelabels': settings.bar = { ...(settings.bar || {}), valueLabels: truthy(v) }; return null;
+    case 'barcolors': case 'colorby': {
+      const m = v.toLowerCase();
+      if (!['series', 'category'].includes(m)) return `use "#barcolors: series" or "#barcolors: category"`;
+      settings.bar = { ...(settings.bar || {}), colorMode: m }; return null;
+    }
     case 'xstep': case 'ystep': {
       if (!isNum(v) || parseFloat(v) <= 0) return `tick step must be a positive number, got "${v}"`;
       settings[key === 'xstep' ? 'xStep' : 'yStep'] = v; return null;
@@ -211,7 +228,13 @@ const row = (x, xerr, y, yerr, label) => ({ x, xerr: xerr || '', y, yerr: yerr |
 function tableToGroups(cells, inheritedHeader, opts = {}) {
   let header = null;
   let body = cells;
-  if (cells.length && looksLikeHeader(cells[0])) { header = cells[0]; body = cells.slice(1); }
+  // Bars: the category column is text, so a row is a header when its VALUE
+  // column (2nd cell) isn't a number, or when it names a known column.
+  const isHeader = opts.bar
+    ? (r) => r.length > 1 && (!isNum(r[1]) || r.some(c => fieldFor(c)))
+    : looksLikeHeader;
+  const okX = opts.bar ? (x) => clean(x) !== '' : isNum;
+  if (cells.length && isHeader(cells[0])) { header = cells[0]; body = cells.slice(1); }
   else if (inheritedHeader) header = inheritedHeader;
 
   const groups = new Map(); // datasetKey → Map(seriesName → rows[])
@@ -226,6 +249,12 @@ function tableToGroups(cells, inheritedHeader, opts = {}) {
   if (!header) {
     // Positional: numeric prefix + optional trailing text label.
     body.forEach(cells => {
+      if (opts.bar) {
+        // category, value[, ±err][, part]
+        if (cells.length < 2 || !okX(cells[0]) || !isNum(cells[1])) return;
+        add('', '', row(cells[0], '', cells[1], isNum(cells[2]) ? cells[2] : '', isNum(cells[2]) ? cells[3] : cells[2]));
+        return;
+      }
       const nums = [];
       let k = 0;
       while (k < cells.length && (isNum(cells[k]) || cells[k] === '')) { if (cells[k] !== '') nums.push(cells[k]); k++; }
@@ -291,6 +320,15 @@ function tableToGroups(cells, inheritedHeader, opts = {}) {
     }
   }
 
+  // "<y name>-err" (e.g. "Value-err", "Altitude sigma") is y's error column
+  // even when that name isn't one of the fixed aliases.
+  if (col.y !== undefined && col.yerr === undefined) {
+    const yn = norm(splitUnit(header[col.y]).name);
+    const e = header.findIndex((h, i) => i !== col.y && ERR_SUFFIX.test(splitUnit(h).name)
+      && norm(splitUnit(h).name.replace(ERR_SUFFIX, '')) === yn);
+    if (e !== -1) col.yerr = e;
+  }
+
   if (col.y !== undefined) {
     // LONG format: one y column; Series / Dataset columns split rows.
     if (col.x === undefined) col.x = header.findIndex((_, i) => !Object.values(col).includes(i));
@@ -298,7 +336,7 @@ function tableToGroups(cells, inheritedHeader, opts = {}) {
     if (norm(yName.name) !== 'y' && yName.name) { axes.yLabel = yName.name; axes.yUnit = yName.unit; }
     body.forEach(c => {
       const x = c[col.x], y = c[col.y];
-      if (!isNum(x) || !isNum(y)) return;
+      if (!okX(x) || !isNum(y)) return;
       const pick = (f) => (col[f] !== undefined && isNum(c[col[f]]) ? c[col[f]] : '');
       add(col.dataset !== undefined ? c[col.dataset] : '',
           col.series !== undefined ? c[col.series] : '',
@@ -310,7 +348,7 @@ function tableToGroups(cells, inheritedHeader, opts = {}) {
   // WIDE format: an x column, then one column per series (+ "<name>-err").
   body.forEach(c => {
     const x = c[xIdx];
-    if (!isNum(x)) return;
+    if (!okX(x)) return;
     const xe = col.xerr !== undefined && isNum(c[col.xerr]) ? c[col.xerr] : '';
     seriesCols.forEach(i => {
       if (!isNum(c[i])) return;
@@ -359,7 +397,8 @@ export function parseGraphText(text, opts = {}) {
   const labelColumn = { present: false, looksLikeGroups: false };
   blocks.forEach(b => {
     const cells = cellsOf(b.lines);
-    const { groups, header, axes, labelInfo } = tableToGroups(cells, lastHeader, opts);
+    const isBar = (b.settings.chartType || defaults.chartType) === 'bar';
+    const { groups, header, axes, labelInfo } = tableToGroups(cells, lastHeader, { ...opts, bar: isBar });
     if (labelInfo?.present) {
       labelColumn.present = true;
       labelColumn.looksLikeGroups ||= labelInfo.looksLikeGroups;
@@ -390,7 +429,7 @@ export function parseGraphText(text, opts = {}) {
       });
       // Line charts for time-series-like data (sorted x, plenty of points);
       // points for everything else. An explicit #chart wins.
-      const autoType = series.every(s => s.rows.length >= 20 && s.rows.every((r, i, a) => i === 0 || parseFloat(r.x) >= parseFloat(a[i - 1].x)))
+      const autoType = !isBar && series.every(s => s.rows.length >= 20 && s.rows.every((r, i, a) => i === 0 || parseFloat(r.x) >= parseFloat(a[i - 1].x)))
         ? 'line' : 'scatter';
       const settings = { chartType: autoType, ...base };
       delete settings.colors; delete settings.shapes; delete settings.draws; delete settings.drawAll; delete settings.styles; delete settings.onTop; delete settings.shapesLine; delete settings.lineAll; delete settings.stepList; delete settings.hidden; delete settings.fitType; delete settings.legendPosition;

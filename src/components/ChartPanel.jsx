@@ -248,8 +248,20 @@ const ChartPanel = forwardRef(function ChartPanel({ state }, ref) {
         stacked: stacking,
       };
       if (!xLabel) catAxis.title.display = false;
+      // Leave room for error bars (and the value label above them): the auto
+      // range covers value + error, not just the bar tops. Stacked bars
+      // already size to their totals.
+      let barTop = -Infinity;
+      if (!stacking) {
+        model.datasets.forEach(ds => ds.data.forEach((v, i) => {
+          if (v === null || v === undefined) return;
+          const e = ds.errors?.[i]?.yerr || 0;
+          if (v + e > barTop) barTop = v + e;
+        }));
+      }
       const valAxis = {
         ...scaleBase(yTicks),
+        suggestedMax: isFinite(barTop) ? barTop * (bar.valueLabels ? 1.08 : 1.02) : undefined,
         min: yMin !== null && yMin !== '' ? parseFloat(yMin) : undefined,
         max: yMax !== null && yMax !== '' ? parseFloat(yMax) : undefined,
         title: axisTitle(yLabelFull),

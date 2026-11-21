@@ -1656,7 +1656,7 @@ input[type="text"]:hover:not(:focus), input[type="number"]:hover:not(:focus), se
 /* Key beside the title: shares the header row, sits on the subtitle line,
    wraps under the title only when the card is too narrow for both. */
 .chart-card-header.with-key { flex-wrap: wrap; align-items: flex-end; column-gap: 24px; row-gap: 4px; }
-.chart-card-header.with-key > :first-child { flex: 1 1 180px !important; }
+.chart-card-header.with-key > :first-child { flex: 1 0 auto !important; max-width: 100%; }
 .chart-card-header.with-key > .legend-top { flex: 0 1 auto; max-width: 75%; margin-left: auto; padding: 0 0 6px; }
 .chart-card-header.with-key.title-right > .legend-top { order: -1; margin-left: 0; margin-right: auto; justify-content: flex-start; }
 

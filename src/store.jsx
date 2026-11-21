@@ -535,7 +535,11 @@ function importedDatasets(parsed, style = null) {
     return {
       id: nextDatasetId(),
       name: d.name,
-      snapshot: { ...snapshotDefaults(), ...sliceStyle, ...d.settings, series: list },
+      snapshot: {
+        ...snapshotDefaults(), ...sliceStyle, ...d.settings,
+        bar: { ...defaultBarOptions(), ...(d.settings.bar || {}) }, // partial #bars/#orientation… merge onto defaults
+        series: list,
+      },
     };
   });
 }
