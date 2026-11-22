@@ -1,13 +1,247 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
-    <title>Axia | Graphing & Chart Tool</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Axia: graphs worth sharing</title>
+  <meta name="description" content="Paste your data, get a clean figure with real error bars and weighted fits. No Python, no Excel, no server." />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <!-- Link previews (Discord, X, iMessage, Slack…). Set VITE_SITE_URL in .env to the
+       deployed address so the image URL is absolute, which Discord and X require. -->
+  <meta name="theme-color" content="#5e9c88" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Axia" />
+  <meta property="og:title" content="Axia: graphs worth sharing" />
+  <meta property="og:description" content="Paste your data, get a clean figure with real error bars and weighted fits. No Python, no Excel, no server." />
+  <meta property="og:url" content="%VITE_SITE_URL%/" />
+  <meta property="og:image" content="%VITE_SITE_URL%/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Axia: graphs worth sharing. A chart of accuracy vs. training compute." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Axia: graphs worth sharing" />
+  <meta name="twitter:description" content="Paste your data, get a clean figure with real error bars and weighted fits." />
+  <meta name="twitter:image" content="%VITE_SITE_URL%/og.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@1,400;1,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/site/site.css" />
+</head>
+<body>
+
+  <header class="nav" id="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Axia, back to top">
+        <span class="brand-name">Axia</span>
+        <span class="brand-tag">research &amp; lab graphing</span>
+      </a>
+      <nav class="nav-links" aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#under-the-hood">Under the hood</a>
+        <a href="#exports">Exports</a>
+        <a href="https://github.com/RavgoYT/axia" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <a class="btn btn-ink nav-cta" href="/app/">Open Axia <span aria-hidden="true">→</span></a>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <!-- ── Hero ─────────────────────────────────────────────────────── -->
+    <section class="hero" data-tone="paper">
+      <div class="wrap hero-copy">
+        <h1 class="reveal">Graphs worth<br />sharing.</h1>
+        <p class="lede reveal" style="--d:120ms">Made for my own lab reports and research. Free and open source.</p>
+        <div class="hero-actions reveal" style="--d:220ms">
+          <a class="btn btn-ink btn-lg" href="/app/">Open Axia <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/RavgoYT/axia" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+      </div>
+      <div class="hero-stage" id="heroStage">
+        <figure class="shot shot-window hero-shot" id="heroShot">
+          <img src="/site/img/editor.webp" width="1600" height="1000" alt="The Axia editor: an accuracy-vs-compute chart with labels and a key, and the style sidebar" fetchpriority="high" />
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Why ──────────────────────────────────────────────────────── -->
+    <section class="why" data-tone="paper">
+      <div class="wrap why-grid">
+        <p class="why-quote reveal">I got tired of using Python scripts or struggling through Excel just to make unimpressive graphs and linearizations.</p>
+        <p class="why-body reveal" style="--d:120ms">With Axia, I just import my data, and it automatically chooses the right linearization, and gives me the slope.</p>
+      </div>
+    </section>
+
+    <!-- ── Features ─────────────────────────────────────────────────── -->
+    <section class="feature" id="features" data-tone="paper">
+      <div class="wrap feature-row">
+        <div class="feature-copy reveal">
+          <span class="kicker">Import</span>
+          <h2>One Import, whole graph.</h2>
+          <p>Titles, axes, units, scales, every series and every tab, straight from a CSV. Settings ride along as plain lines, so an LLM can write the whole thing for you.</p>
+<pre class="snippet" aria-label="Example import text"><span class="c">#title:</span> Accuracy vs. training compute
+<span class="c">#x:</span> Training compute | GPU-hours
+<span class="c">#xscale:</span> log
+X,Y,Set,Label
+3,61.2,Transformer,S</pre>
+          <div class="from-sheet">
+            <p><strong>Coming from Excel or Google Sheets?</strong> Select your cells, copy, and paste them straight in, header row and all. Or save the sheet as a CSV and drop the file in:</p>
+            <p class="sheet-paths">
+              <span><b>Excel</b> File → Save As → CSV</span>
+              <span><b>Google Sheets</b> File → Download → .csv</span>
+            </p>
+          </div>
+        </div>
+        <figure class="shot reveal from-right" style="--d:120ms">
+          <img src="/site/img/import.webp" width="1500" height="918" alt="The import dialog previewing one dataset with five series" loading="lazy" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" data-tone="paper">
+      <div class="wrap feature-row flip">
+        <div class="feature-copy reveal">
+          <span class="kicker">Fitting</span>
+          <h2>Fits that show their work.</h2>
+          <p>Weighted least squares straight from your error bars, with uncertainties, R² and reduced χ². Linear, quadratic, cubic, power and exponential.</p>
+        </div>
+        <figure class="shot reveal from-left" style="--d:120ms">
+          <img src="/site/img/fit.webp" width="1600" height="1223" alt="A scatter plot with error bars, two dashed fit lines and fit result cards" loading="lazy" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature feature-wide" data-tone="paper">
+      <div class="wrap">
+        <div class="feature-copy center reveal">
+          <span class="kicker">Design</span>
+          <h2>Beautiful Exports</h2>
+          <p>Who said reports had to be boring? Axia is design oriented. Every output is worth sharing.  </p>
+        </div>
+        <figure class="shot shot-flat reveal rise" style="--d:120ms">
+          <img src="/site/img/accuracy.webp" width="1600" height="1105" alt="Accuracy vs. training compute chart exported from Axia" loading="lazy" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" data-tone="paper">
+      <div class="wrap feature-row profiles-row">
+        <div class="feature-copy reveal">
+          <span class="kicker">Style profiles</span>
+          <h2>Save a look once. Use it everywhere.</h2>
+          <p>Colors, gridlines, type sizes, key placement, markers and error display, under one name. Star one and every new graph starts with it.</p>
+        </div>
+        <figure class="shot shot-tall shot-fade reveal from-right" style="--d:120ms">
+          <img src="/site/img/sidebar.webp" width="800" height="1103" alt="The style profile menu in the Axia sidebar" loading="lazy" />
+        </figure>
+      </div>
+    </section>
+
+    <section class="feature" data-tone="paper">
+      <div class="wrap feature-row flip">
+        <div class="feature-copy reveal">
+          <span class="kicker">Big data</span>
+          <h2>64,000 rows. Still smooth.</h2>
+          <p>Only what fits on screen gets drawn, about one point per pixel, and the detail loads back in as you zoom. Shading only shows up where it's wider than a hairline. Graphs are still accurate as ever, never ommitting outliers. 
+          </p>
+        </div>
+        <div class="stack reveal from-left" style="--d:120ms">
+          <figure class="shot stack-back"><img src="/site/img/bigdata-error.webp" width="1600" height="1180" alt="Altitude error chart with a shaded uncertainty band" loading="lazy" /></figure>
+          <figure class="shot stack-front"><img src="/site/img/bigdata.webp" width="1600" height="1180" alt="Altitude vs. time from a 64,000-row flight log" loading="lazy" /></figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Under the hood (night) ───────────────────────────────────── -->
+    <section class="night" id="under-the-hood" data-tone="night">
+      <div class="wrap">
+        <div class="night-head reveal">
+          <span class="kicker">Under the hood</span>
+          <h2>Your browser is the backend.</h2>
+          <p>No account, no upload. Graphs are compressed and kept in IndexedDB on your machine, and the whole library backs up to one file.</p>
+        </div>
+
+        <dl class="stats">
+          <div class="stat reveal"><dt>servers</dt><dd>0</dd></div>
+          <div class="stat reveal" style="--d:80ms"><dt>64k-row flight log, stored</dt><dd>474 KB <span>from 1.7 MB</span></dd></div>
+          <div class="stat reveal" style="--d:160ms"><dt>rows imported</dt><dd>64k <span>in ~3 s</span></dd></div>
+          <div class="stat reveal" style="--d:240ms"><dt>file to back it all up</dt><dd>1</dd></div>
+        </dl>
+
+        <figure class="shot shot-window night-shot reveal rise">
+          <img src="/site/img/dark.webp" width="1600" height="1000" alt="Axia in dark mode with the Night profile" loading="lazy" />
+        </figure>
+
+        <ul class="hood-list">
+          <li class="reveal"><strong>Compressed on the way in.</strong> Rows packed into arrays, then gzipped with the browser's own CompressionStream. In simple terms, VERY efficient.</li>
+          <li class="reveal" style="--d:80ms"><strong>Actively developed</strong> Something not working right? Think Axia could benefit from a cool new feature? Request it!</li>
+          <li class="reveal" style="--d:160ms"><strong>Data Sets & Data Series</strong> Each data set is its own graph, organized by tabs in the interface. Data series can be added, edited, and removed within each set.</li>
+          <li class="reveal" style="--d:240ms"><strong>Customizability</strong> Don't like the colors, font, legend layout, or anything else? Everything is tweakable!</li>
+        </ul>
+
+        <figure class="shot shot-flat home-shot reveal rise">
+          <img src="/site/img/home.webp" width="1600" height="401" alt="The Axia library with four graphs" loading="lazy" />
+        </figure>
+      </div>
+    </section>
+
+    <!-- ── Exports gallery ──────────────────────────────────────────── -->
+    <section class="exports" id="exports" data-tone="paper">
+      <div class="wrap">
+        <div class="feature-copy center reveal">
+          <span class="kicker">Exports</span>
+          <h2>Straight into the report.</h2>
+          <p>PNG, PDF, clipboard, Excel with fit results, a standalone interactive HTML file, or a link that carries the whole graph.</p>
+        </div>
+      </div>
+      <div class="rail" id="rail">
+        <figure class="rail-item reveal rise">
+          <div class="shot shot-flat"><img src="/site/img/bars.webp" width="1600" height="1103" alt="Grouped bar chart on the Risograph profile" loading="lazy" /></div>
+          <figcaption>Made a graph you're proud of?</figcaption>
+        </figure>
+        <figure class="rail-item reveal rise" style="--d:100ms">
+          <div class="shot shot-flat"><img src="/site/img/night-bars.webp" width="1600" height="1042" alt="Dark bar chart of signal intensity over time" loading="lazy" /></div>
+          <figcaption>Post it on X or drop it in the Discord,</figcaption>
+        </figure>
+        <figure class="rail-item reveal rise" style="--d:200ms">
+          <div class="shot shot-flat"><img src="/site/img/accuracy.webp" width="1600" height="1105" alt="Accuracy vs. compute on the Lab report profile" loading="lazy" /></div>
+          <figcaption>and it could be up here next.</figcaption>
+        </figure>
+      </div>
+      <div class="rail-nav" id="railNav" hidden>
+        <button class="rail-btn" type="button" data-dir="-1" aria-label="Previous graphs">←</button>
+        <button class="rail-btn" type="button" data-dir="1" aria-label="More graphs">→</button>
+      </div>
+      <div class="share reveal" id="share">
+        <a class="btn btn-ink btn-lg" id="shareX" href="https://x.com/intent/post" target="_blank" rel="noopener">
+          <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          Post on X
+        </a>
+        <a class="btn btn-discord btn-lg" id="shareDiscord" href="#" target="_blank" rel="noopener" hidden>
+          <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.74 19.74 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.1 13.1 0 0 1-1.872-.892.077.077 0 0 1-.008-.128c.126-.094.252-.192.372-.291a.074.074 0 0 1 .078-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.3 12.3 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.84 19.84 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
+          Join the Discord
+        </a>
+      </div>
+    </section>
+
+    <!-- ── Closing ──────────────────────────────────────────────────── -->
+    <section class="closing" data-tone="night">
+      <div class="wrap closing-inner">
+        <h2 class="reveal">Try it on your data.</h2>
+        <div class="hero-actions reveal" style="--d:120ms">
+          <a class="btn btn-paper btn-lg" href="/app/">Open Axia <span aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost-night btn-lg" href="https://github.com/RavgoYT/axia" target="_blank" rel="noopener">Source on GitHub</a>
+        </div>
+      </div>
+      <footer class="foot wrap">
+        <span>Axia</span>
+        <span>React · Chart.js · IndexedDB</span>
+      </footer>
+    </section>
+
+  </main>
+
+  <script type="module" src="/site/site.js"></script>
+</body>
 </html>

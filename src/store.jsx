@@ -352,7 +352,7 @@ export function createDefaultState() {
     ...baseGraphFields(),
     series: buildDefaultSeries(),
     chartTitle: 'Mass vs. Fringe Shift',
-    xLabel: 'Mass (g)',
+    xLabel: 'Mass',
     yLabel: 'Fringe shift, n',
     xUnit: 'g',
   });

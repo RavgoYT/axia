@@ -12,7 +12,7 @@ There's no server and no account. The "backend" is your browser. Graphs are comp
 
 ## What it does
 
-- **One paste, whole graph.** Paste a CSV (or have an LLM write one) and Axia builds every tab, series, title, subtitle, axis label, unit, scale and range from it. `#key: value` lines set options, a `Set` column splits series, and plain or wide CSVs work too. There's a [format guide](LLM_IMPORT_FORMAT.md) you can hand straight to an LLM, and a button in the import dialog that copies it.
+- **One paste, whole graph.** Paste a CSV (or have an LLM write one) and Axia builds every tab, series, title, subtitle, axis label, unit, scale and range from it. `#key: value` lines set options, a `Set` column splits series, and plain or wide CSVs work too. Coming from Excel or Google Sheets, you can just copy the cells and paste them in, or save the sheet as CSV (Excel: *File → Save As → CSV*, Sheets: *File → Download → .csv*) and drop the file in. There's also a [format guide](LLM_IMPORT_FORMAT.md) you can hand straight to an LLM, and a button in the import dialog that copies it.
 - **Real fitting.** Linear, quadratic, cubic, power and exponential fits. Weighted least squares kicks in automatically when you have y-errors (falls back to OLS when you don't), with slope/intercept uncertainties, R² and reduced χ² on every fit card.
 - **Error bars that know when to show up.** Bars once points are far enough apart to read them, a shaded band when the data is dense, and nothing at all when the band would be thinner than a couple pixels and just make the line look fuzzy. It all re-decides as you zoom.
 - **Handles big data.** A 64,000-row flight log imports in about 3 seconds. Dense series only draw what's actually visible (about one point per 2px), and the detail loads back in as you zoom or pan, so the editor stays responsive.
@@ -74,12 +74,12 @@ The importer reads `#key: value` directives, matches header columns by name in a
 
 ```bash
 npm install
-npm run dev       # dev server at localhost:5173
+npm run dev       # landing site at localhost:5173, the app at localhost:5173/app/
 npm run build     # production build to /dist
 npm run preview   # preview the production build
 ```
 
-Then try one of the examples: open Axia, hit **import data** on the home screen, and choose a file from [`examples/`](examples/):
+Then try one of the examples: open the app (`/app/`), hit **import data** on the home screen, and choose a file from [`examples/`](examples/):
 
 | File | What it shows |
 |---|---|
@@ -92,6 +92,9 @@ Then try one of the examples: open Axia, hit **import data** on the home screen,
 ## Project structure
 
 ```
+index.html                   Landing site (plain HTML/CSS/JS in site/)
+app/index.html               The app's entry, served at /app/
+site/                        Landing styles, script and images
 src/
   App.jsx                    Shell, actions, autosave
   store.jsx                  State (context + useReducer), style profiles, import → state
