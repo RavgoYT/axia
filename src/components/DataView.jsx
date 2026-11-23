@@ -6,6 +6,7 @@ import {
   describeSeries,
 } from '../lib/math';
 import ImportDialog from './ImportDialog';
+import TablePanel from './TablePanel';
 import { useRowLimit, RowLimitBar } from './RowLimit';
 import Papa from 'papaparse';
 
@@ -305,6 +306,7 @@ export default function DataView() {
   const { state } = useStore();
   const { series } = state;
   const isBar = state.chartType === 'bar';
+  if (state.chartType === 'table') return <TablePanel />;
 
   return (
     <div style={{

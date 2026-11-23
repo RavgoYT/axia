@@ -1,4 +1,5 @@
 import { useStore, DEFAULT_FONT_SIZES, nextColorFor, STANDALONE_ACCENTS, shadesForFamily, shadesForParts } from '../store';
+import { defaultTable, tableFromGrid, gridFromText, tableFromSlice } from '../lib/table';
 import { buildBarModel, POINT_LABEL_CAP, ERROR_DISPLAY } from '../lib/math';
 import StyleProfiles from './StyleProfiles';
 import { ColorSwatch } from './ColorPicker';
@@ -15,7 +16,7 @@ function ChevronSmIcon() {
   );
 }
 
-function CollapsibleSection({ label, defaultOpen = true, children }) {
+function CollapsibleSection({ label, defaultOpen = true, hidden = false, children }) {
   const [open, setOpen] = useState(defaultOpen);
   const bodyRef = useRef(null);
   const isFirst = useRef(true);
@@ -39,6 +40,7 @@ function CollapsibleSection({ label, defaultOpen = true, children }) {
     return () => tween?.kill();
   }, [open]);
 
+  if (hidden) return null;
   return (
     <div className="sidebar-section">
       <button className={`section-head divider${open ? '' : ' collapsed'}`} onClick={() => setOpen(o => !o)}>
@@ -150,6 +152,19 @@ export default function Sidebar() {
   const fs = fontSizes || DEFAULT_FONT_SIZES;
   const setFont = (key, v) => set('fontSizes', { ...fs, [key]: v });
   const isBar = chartType === 'bar';
+  const isTable = chartType === 'table';
+  const table = state.table || defaultTable();
+  const setTable = (patch) => set('table', { ...table, ...patch });
+  const [pasteText, setPasteText] = useState('');
+  const [tableNote, setTableNote] = useState('');
+  const hasTableData = (state.table?.rows || []).some(r => Object.values(r.cells || {}).some(c => c.value));
+  const replaceTable = (next, what) => {
+    if (!next) { setTableNote(`couldn't read that — ${what}`); return; }
+    if (hasTableData && !confirm('Replace this table? Its current rows and columns will be overwritten.')) return;
+    set('table', { ...next, accent: table.accent, grid: table.grid, best: table.best });
+    setTableNote('');
+  };
+  const fillSources = (datasets || []).filter(d => d.snapshot && d.snapshot.chartType !== 'table' && (d.snapshot.series || []).length);
   const setBar = (patch) => dispatch({ type: 'SET_BAR', patch });
   const gl = gridLines || { horizontal: true, vertical: true };
   const setGridLines = (patch) => set('gridLines', { ...gl, ...patch });
@@ -206,6 +221,13 @@ export default function Sidebar() {
                 onClick={() => set('chartType', 'bar')}
               >
                 bars
+              </button>
+              <button
+                className={`btn${isTable ? ' active' : ''}`}
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => dispatch({ type: 'SET_MANY', patch: { chartType: 'table', table: state.table || defaultTable() } })}
+              >
+                table
               </button>
             </div>
             <div className="sidebar-hint" style={{ marginTop: 6 }}>
@@ -283,7 +305,70 @@ export default function Sidebar() {
         </CollapsibleSection>
 
         {/* ── LEGEND / COLOR KEY ── */}
-        <CollapsibleSection label="color key">
+        <CollapsibleSection label="table" hidden={!isTable}>
+          <div className="field-group">
+            <label className="field-label" title="Bold the best value in each row and tint its cell">best in each row</label>
+            <div className="seg-row">
+              {[['max', 'higher'], ['min', 'lower'], ['off', 'off']].map(([v, l]) => (
+                <button key={v} className={`btn${(table.best || 'max') === v ? ' active' : ''}`} onClick={() => setTable({ best: v })}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'end' }}>
+            <div className="field-group">
+              <label className="field-label">highlight column</label>
+              <select value={table.highlight || ''} onChange={e => setTable({ highlight: e.target.value || null })}>
+                <option value="">none</option>
+                {table.columns.map(c => <option key={c.id} value={c.id}>{c.name || 'Column'}</option>)}
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label">accent</label>
+              <ColorSwatch color={table.accent || '#db6e42'} onChange={hex => setTable({ accent: hex })} />
+            </div>
+          </div>
+          <div className="field-group">
+            <label className="field-label">lines</label>
+            <div className="seg-row">
+              {[['full', 'full grid'], ['rows', 'rows only']].map(([v, l]) => (
+                <button key={v} className={`btn${(table.grid || 'full') === v ? ' active' : ''}`} onClick={() => setTable({ grid: v })}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div className="field-group">
+            <label className="field-label" title="Copy cells in Excel or Google Sheets and paste them here. First row = column names, first column = row names; a second column called Subtitle (or Benchmark / Detail) becomes the gray line under each row name.">paste from Excel / Sheets / CSV</label>
+            <textarea
+              className="tbl-paste"
+              rows={3}
+              placeholder={'paste cells here\n(first row = columns, first column = rows)'}
+              value={pasteText}
+              onChange={e => setPasteText(e.target.value)}
+              onPaste={e => {
+                const text = e.clipboardData.getData('text');
+                e.preventDefault();
+                replaceTable(tableFromGrid(gridFromText(text)), 'paste at least a header row and one row of cells');
+                setPasteText('');
+              }}
+            />
+            <div className="sidebar-hint">cells can carry a note: <code>67.7% (with tools)</code></div>
+          </div>
+          {fillSources.length > 0 && (
+            <div className="field-group">
+              <label className="field-label" title="Categories (x) become rows, sets become columns, ± errors become notes">fill from another tab</label>
+              <select value="" onChange={e => {
+                const d = fillSources.find(x => x.id === e.target.value);
+                if (d) replaceTable(tableFromSlice(d.snapshot), 'that tab has no data');
+              }}>
+                <option value="">choose a tab…</option>
+                {fillSources.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+          )}
+          {tableNote && <div className="sidebar-hint">{tableNote}</div>}
+          <div className="sidebar-hint">click any text in the table to edit it · right-click a column or row for highlight, move and delete</div>
+        </CollapsibleSection>
+
+        <CollapsibleSection label="color key" hidden={isTable}>
           <div className="field-group">
             <label className="field-label">placement</label>
             <select value={legendPosition || 'bottom'} onChange={e => set('legendPosition', e.target.value)}>
@@ -477,7 +562,7 @@ export default function Sidebar() {
         )}
 
         {/* ── AXES ── */}
-        <CollapsibleSection label="axes">
+        <CollapsibleSection label="axes" hidden={isTable}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div className="field-group">
               <label className="field-label">{isBar ? 'category label' : 'x label'}</label>
@@ -674,7 +759,7 @@ export default function Sidebar() {
         </CollapsibleSection>
 
         {/* ── DATA SERIES ── */}
-        <CollapsibleSection label="data series">
+        <CollapsibleSection label="data series" hidden={isTable}>
           <div className="series-list">
             {series.map(s => <SeriesCard key={s.id} series={s} />)}
           </div>

@@ -47,6 +47,15 @@ SETTINGS (all optional)
 #legend: top | bottom | top-right | top-left | bottom-right | bottom-left | hidden   (top/bottom = a row above/below the plot; the others float inside it)
 #axisbreak: on | off
 
+TABLES (#chart: table)
+- A clean comparison table instead of a chart. First row = column names (its first cell is the top-left corner text, may be empty). First column = row names.
+- Optional second column named "Subtitle" (or Benchmark / Detail): a gray line under each row name.
+- A cell may carry a small gray note in parentheses: 67.7% (with tools). Use — for missing values.
+#highlight: <column name>           outline + tint that column
+#best: higher | lower | off         bold + tint the best value in each row (default higher)
+#accent: #rrggbb                    highlight color
+#lines: full | rows                 full grid, or row rules only
+
 BAR CHARTS (#chart: bar)
 - Header: Category, Value, Value-err, Set, Part — X/Category holds the category NAME (text), Y/Value the number.
 - One Set per group of bars (they sit side by side per category). Rows sharing a category AND Set with different Part names stack into one bar.

@@ -4,6 +4,7 @@ import { useStore, packState, rekeySeries, createBlankState, createDefaultState,
 import { defaultProfile } from './lib/profiles';
 import { useTheme } from './theme';
 import ChartPanel from './components/ChartPanel';
+import TablePanel from './components/TablePanel';
 import FitCards from './components/FitCards';
 import Sidebar from './components/Sidebar';
 import HeaderMenu from './components/HeaderMenu';
@@ -84,6 +85,7 @@ export default function App() {
 
   const inEditor = state.screen === 'editor';
   const isBar = state.chartType === 'bar';
+  const isTable = state.chartType === 'table';
   const viewMode = state.viewMode || 'plot';
 
   useEffect(() => {
@@ -444,6 +446,7 @@ export default function App() {
                   {legendPos === 'top' && showLegend && !keyBesideTitle && (
                     <ChartLegend items={legendItems} extras={legendExtras} top />
                   )}
+                  {isTable ? <TablePanel /> : (
                   <div className="chart-plot-region">
                     <ChartPanel ref={chartApiRef} state={debouncedState} />
                     {floatingLegend && showLegend && (
@@ -453,6 +456,7 @@ export default function App() {
                     )}
                     <div className="chart-flash" ref={flashRef} />
                   </div>
+                  )}
                   {legendPos === 'bottom' && showLegend && (
                     <ChartLegend items={legendItems} extras={legendExtras} />
                   )}
@@ -463,12 +467,14 @@ export default function App() {
                   as drawn islands in PNG/PDF/HTML exports). Series with fit
                   'none' contribute nothing, so the row costs no space when
                   fitting is off. */}
-              {!isBar && (
+              {!isBar && !isTable && (
                 <FitCards series={state.series} xLabel={state.xLabel} yLabel={state.yLabel} />
               )}
 
               <div className="editor-foot-hint">
-                {isBar
+                {isTable
+                  ? 'click any text to edit · type "67.7% (with tools)" for a note · right-click a column or row for more · ⌘K for commands'
+                  : isBar
                   ? 'right-click the chart for export options · ⌘K for commands'
                   : 'scroll to zoom · drag to pan · double-click to reset · right-click for more · ⌘K for commands'}
               </div>

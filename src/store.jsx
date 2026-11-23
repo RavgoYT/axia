@@ -235,6 +235,7 @@ export const DATASET_KEYS = [
   'xyAxisBreak',
   'chartType', 'bar',
   'pointLabels', 'errorBars', 'xStep', 'yStep',
+  'table',
 ];
 
 // Keys never persisted into a saved graph blob (session/meta state).
@@ -288,6 +289,7 @@ function baseGraphFields() {
     pointLabels: false,
     // 'auto' | 'bars' | 'band' | 'off' — auto picks per view (math.js viewStyle)
     errorBars: 'auto',
+    table: null,            // chartType 'table': the table model (lib/table.js), made on first use
     xStep: null,            // tick spacing overrides (e.g. 6 for hours); null = auto
     yStep: null,
     chartType: 'scatter',   // 'scatter' | 'line' | 'bar'

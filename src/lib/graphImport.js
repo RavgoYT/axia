@@ -1,4 +1,5 @@
 import Papa from 'papaparse';
+import { tableFromGrid } from './table';
 
 // ── Whole-graph import ───────────────────────────────────────────────────────
 // One paste → a complete graph: any number of datasets (tabs), each split
@@ -107,7 +108,8 @@ function applyDirective(settings, rawKey, value) {
       if (/^(line|lines|connected)/.test(t)) settings.chartType = 'line';
       else if (/^(scatter|points?|dots?)/.test(t)) settings.chartType = 'scatter';
       else if (/^(bars?|column)/.test(t)) settings.chartType = 'bar';
-      else return `unknown chart type "${v}" (use line, scatter or bar)`;
+      else if (/^table/.test(t)) settings.chartType = 'table';
+      else return `unknown chart type "${v}" (use line, scatter, bar or table)`;
       return null;
     }
     case 'fit': {
@@ -183,6 +185,23 @@ function applyDirective(settings, rawKey, value) {
       const m = v.toLowerCase();
       if (!['series', 'category'].includes(m)) return `use "#barcolors: series" or "#barcolors: category"`;
       settings.bar = { ...(settings.bar || {}), colorMode: m }; return null;
+    }
+    // table options
+    case 'highlight': settings.tableHighlight = v; return null;
+    case 'best': {
+      const m = v.toLowerCase();
+      const map = { max: 'max', higher: 'max', high: 'max', min: 'min', lower: 'min', low: 'min', off: 'off', none: 'off' };
+      if (!map[m]) return `use "#best: higher", "#best: lower" or "#best: off"`;
+      settings.tableBest = map[m]; return null;
+    }
+    case 'accent': {
+      if (!/^#?[0-9a-f]{6}$/i.test(v)) return `accent must be a hex color like #db6e42`;
+      settings.tableAccent = v.startsWith('#') ? v : '#' + v; return null;
+    }
+    case 'lines': case 'grid': {
+      const m = v.toLowerCase();
+      if (!/^(full|rows)/.test(m)) return `use "#lines: full" or "#lines: rows"`;
+      settings.tableGrid = m.startsWith('rows') ? 'rows' : 'full'; return null;
     }
     case 'xstep': case 'ystep': {
       if (!isNum(v) || parseFloat(v) <= 0) return `tick step must be a positive number, got "${v}"`;
@@ -397,6 +416,23 @@ export function parseGraphText(text, opts = {}) {
   const labelColumn = { present: false, looksLikeGroups: false };
   blocks.forEach(b => {
     const cells = cellsOf(b.lines);
+    // Table blocks: first row = columns, first column = rows (see lib/table.js)
+    if ((b.settings.chartType || defaults.chartType) === 'table') {
+      const base = { ...defaults, ...b.settings };
+      const table = tableFromGrid(cells);
+      if (!table) { warnings.push(`table "${b.name || datasets.length + 1}": needs a header row and at least one row`); return; }
+      if (base.tableBest) table.best = base.tableBest;
+      if (base.tableAccent) table.accent = base.tableAccent;
+      if (base.tableGrid) table.grid = base.tableGrid;
+      if (base.tableHighlight) {
+        const col = table.columns.find(c => c.name.toLowerCase() === String(base.tableHighlight).toLowerCase());
+        if (col) table.highlight = col.id; else warnings.push(`#highlight: no column named "${base.tableHighlight}"`);
+      }
+      const settings = { chartType: 'table', table };
+      ['chartTitle', 'chartSubtitle'].forEach(k => { if (base[k]) settings[k] = base[k]; });
+      datasets.push({ name: b.name || base.chartTitle || `Table ${datasets.length + 1}`, settings, series: [] });
+      return;
+    }
     const isBar = (b.settings.chartType || defaults.chartType) === 'bar';
     const { groups, header, axes, labelInfo } = tableToGroups(cells, lastHeader, { ...opts, bar: isBar });
     if (labelInfo?.present) {
@@ -449,6 +485,8 @@ export function summarizeImport(parsed) {
     subtitle: d.settings.chartSubtitle || '',
     axes: `${d.settings.xLabel || 'x'}${d.settings.xUnit ? ` (${d.settings.xUnit})` : ''} → ${d.settings.yLabel || 'y'}${d.settings.yUnit ? ` (${d.settings.yUnit})` : ''}`,
     chartType: d.settings.chartType,
-    series: d.series.map(s => ({ name: s.name, n: s.rows.length, hasErr: s.rows.some(r => r.yerr !== '' || r.xerr !== '') })),
+    series: d.settings.chartType === 'table'
+      ? d.settings.table.columns.map(c => ({ name: c.name, n: d.settings.table.rows.length, hasErr: false }))
+      : d.series.map(s => ({ name: s.name, n: s.rows.length, hasErr: s.rows.some(r => r.yerr !== '' || r.xerr !== '') })),
   }));
 }

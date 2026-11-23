@@ -21,6 +21,7 @@
 
 import * as XLSX from 'xlsx';
 import { computeFit, fmt, buildBarModel, POINT_LABEL_CAP, viewStyle, isXSorted, dashFor, chartInk, axisPlan } from './math';
+import { drawTableCanvas, tableColors, tableToGrid, tableHTML } from './table';
 import {
   resolveChartColors, packState, STANDALONE_ACCENTS, shadesForFamily, shadesForParts, neutralShades,
   DATASET_KEYS, DEFAULT_FONT_SIZES,
@@ -58,6 +59,7 @@ function inkFor(bgHex, axisLabelHex) {
 // group's members share one neutral dark→light ramp indicating leader vs.
 // each follower's position, rather than any single real per-category hex.
 export function legendItemsFor(slice) {
+  if (slice.chartType === 'table') return []; // tables carry their own column headers
   const visible = slice.series.filter(s => s.visible !== false);
   if (slice.chartType !== 'bar' || slice.bar?.colorMode === 'series') {
     return visible.map(s => ({
@@ -147,10 +149,14 @@ function downloadBlob(blob, filename) {
  *   └──────────────────────────────┘
  */
 export function composeExportCanvas(state, theme = 'light') {
-  const canvas = document.querySelector('#chartCanvasWrap canvas');
+  const { chartBgColor, chartAxisLabelHex } = resolveChartColors(state, theme);
+  // A table tab exports its own drawn table in place of the chart canvas.
+  const canvas = state.chartType === 'table'
+    ? drawTableCanvas(state.table, tableColors(chartBgColor, chartAxisLabelHex, state.table?.accent),
+        { scale: 2, base: ((state.fontSizes || {}).axis || 12) + 3 })
+    : document.querySelector('#chartCanvasWrap canvas');
   if (!canvas || !canvas.width) return null;
 
-  const { chartBgColor, chartAxisLabelHex } = resolveChartColors(state, theme);
   const ink = inkFor(chartBgColor, chartAxisLabelHex);
   const fs = { ...DEFAULT_FONT_SIZES, ...(state.fontSizes || {}) };
   const align = state.titleAlign || 'left';
@@ -158,7 +164,7 @@ export function composeExportCanvas(state, theme = 'light') {
   // Device-pixel scale of the live canvas: export type sizes track the
   // user's chosen px sizes 1:1 with what they see on screen.
   const rect = canvas.getBoundingClientRect();
-  const scale = rect.width > 0 ? canvas.width / rect.width : (window.devicePixelRatio || 1);
+  const scale = canvas._scale || (rect.width > 0 ? canvas.width / rect.width : (window.devicePixelRatio || 1));
   const px = (v) => Math.round(v * scale);
 
   const items = legendItemsFor(state);
@@ -572,6 +578,11 @@ function csvEscape(v) {
 }
 
 export function exportCsv(state) {
+  if (state.chartType === 'table') {
+    const lines = tableToGrid(state.table).map(r => r.map(csvEscape).join(','));
+    downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), baseName(state) + '.csv');
+    return true;
+  }
   const isBar = state.chartType === 'bar';
   const header = ['series', isBar ? 'category' : 'x', 'xerr', 'y', 'yerr', 'label'];
   const lines = [header.join(',')];
@@ -606,6 +617,11 @@ export function exportXlsx(state) {
     if (!slice) return;
     const isBar = slice.chartType === 'bar';
     const multi = packed.datasets.length > 1;
+    if (slice.chartType === 'table') {
+      const aoa = tableToGrid(slice.table).map(r => r.map(v => { const n = Number(String(v).replace(/,/g, '')); return String(v).trim() !== '' && isFinite(n) ? n : v; }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetNameFor(d.name || 'Table', used));
+      return;
+    }
     slice.series.forEach(s => {
       const aoa = [[isBar ? 'category' : 'x', 'xerr', 'y', 'yerr', 'label']];
       s.rows.forEach(r => {
@@ -997,6 +1013,12 @@ function buildRenderSpecs(packed, colors) {
     if (outlined) { const ik = chartInk(colors.chartBgColor); spec.ink = ik.marker; spec.labelInk = ik.label; }
     spec.legend.forEach(it => { if (it.kind === 'dot' && spec.ink) it.ring = spec.ink; });
 
+    if (slice.chartType === 'table') {
+      spec.kind = 'table';
+      spec.legend = []; spec.fits = [];
+      spec.html = tableHTML(slice.table, tableColors(colors.chartBgColor, colors.chartAxisLabelHex, slice.table?.accent));
+      return spec;
+    }
     if (slice.chartType === 'bar') {
       const model = buildBarModel(slice.series, slice.bar, {
         standalone: STANDALONE_ACCENTS, shadesFor: shadesForFamily, shadesForParts,
@@ -1152,6 +1174,7 @@ ${libTag}
 <div class="card">
   <div class="head" id="hd"><div class="tb"><h1 id="t"></h1><p class="sub" id="s"></p></div></div>
   <div class="wrap"><canvas id="c"></canvas><div class="legend" id="lg" style="display:none"></div></div>
+  <div id="tb" style="display:none;overflow:auto"></div>
   <div class="legend-row" id="lr"></div>
   <div class="isles" id="fi"></div>
 </div>
@@ -1186,6 +1209,7 @@ function render(i){active=i;const sp=SPECS[i];const fz=sp.fz||{};
 const t=document.getElementById('t');t.textContent=sp.title;t.style.fontSize=(fz.title||21)+'px';t.style.textAlign=sp.titleAlign||'left';
 const sub=document.getElementById('s');sub.textContent=sp.subtitle;sub.style.display=sp.subtitle?'':'none';sub.style.fontSize=(fz.subtitle||13)+'px';sub.style.textAlign=sp.titleAlign||'left';
 document.querySelectorAll('.tab').forEach((b,bi)=>b.classList.toggle('active',bi===i));
+const wrapE=document.querySelector('.wrap'),tbE=document.getElementById('tb');if(sp.kind==='table'){if(chart){chart.destroy();chart=null}wrapE.style.display='none';tbE.style.display='';tbE.innerHTML=sp.html;['lr','lg','fi'].forEach(id=>document.getElementById(id).style.display='none');return}wrapE.style.display='';tbE.style.display='none';
 if(chart){chart.destroy()}
 const axFont={family:'Inter,system-ui,-apple-system,sans-serif',size:(fz.axis||12)+1,weight:'500'},tkFont={family:'Inter,system-ui,sans-serif',size:(fz.tick||10)+1};
 const gridC=hexA(COLORS.chartLineHex,.35),tickC=COLORS.chartAxisLabelHex;
