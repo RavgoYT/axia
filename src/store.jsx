@@ -235,7 +235,7 @@ export const DATASET_KEYS = [
   'xyAxisBreak',
   'chartType', 'bar',
   'pointLabels', 'errorBars', 'xStep', 'yStep',
-  'table',
+  'table', 'code',
 ];
 
 // Keys never persisted into a saved graph blob (session/meta state).
@@ -290,9 +290,10 @@ function baseGraphFields() {
     // 'auto' | 'bars' | 'band' | 'off' — auto picks per view (math.js viewStyle)
     errorBars: 'auto',
     table: null,            // chartType 'table': the table model (lib/table.js), made on first use
+    code: null,             // chartType 'code': the snippet + its options (lib/codeImage.js), made on first use
     xStep: null,            // tick spacing overrides (e.g. 6 for hours); null = auto
     yStep: null,
-    chartType: 'scatter',   // 'scatter' | 'line' | 'bar'
+    chartType: 'scatter',   // 'scatter' | 'line' | 'bar' | 'table' | 'code'
     bar: defaultBarOptions(),
     // Graph-level (shared across datasets):
     chartBgColor: THEME_CHART_DEFAULTS.light.chartBgColor,

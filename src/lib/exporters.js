@@ -22,6 +22,7 @@
 import * as XLSX from 'xlsx';
 import { computeFit, fmt, buildBarModel, POINT_LABEL_CAP, viewStyle, isXSorted, dashFor, chartInk, axisPlan } from './math';
 import { drawTableCanvas, tableColors, tableToGrid, tableHTML } from './table';
+import { drawCodeCanvas, codeColors, codeFontSize, codeExtension, defaultCode } from './codeImage';
 import {
   resolveChartColors, packState, STANDALONE_ACCENTS, shadesForFamily, shadesForParts, neutralShades,
   DATASET_KEYS, DEFAULT_FONT_SIZES,
@@ -40,13 +41,25 @@ function relLuminance(hex) {
 }
 export function isDarkBg(hex) { return relLuminance(hex) < 0.35; }
 
+// WCAG contrast ratio between two colors: 1 (same) to 21 (black on white)
+function contrast(a, b) {
+  const [hi, lo] = [relLuminance(a), relLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 /** Ink set for drawing on a given background. */
 function inkFor(bgHex, axisLabelHex) {
   const dark = isDarkBg(bgHex);
+  const fallbackMuted = dark ? '#bfbfba' : '#666663';
+  // The label color is a user pick and can end up nearly the same as the
+  // background (a dark-gray label left over on a dark card made the exported
+  // subtitle vanish). Under 4.5:1, the usual minimum for small text, use the
+  // readable default for this background instead.
+  const muted = axisLabelHex && contrast(axisLabelHex, bgHex) >= 4.5 ? axisLabelHex : fallbackMuted;
   return {
     dark,
     text:    dark ? '#fafaf7' : '#191919',                    // titles, values
-    muted:   axisLabelHex || (dark ? '#bfbfba' : '#666663'),  // labels, params
+    muted,                                                    // subtitle, labels, params
     faint:   dark ? 'rgba(255,255,255,0.45)' : 'rgba(25,25,25,0.45)',
     border:  dark ? 'rgba(255,255,255,0.16)' : 'rgba(25,25,25,0.14)',
     isleBg:  dark ? 'rgba(255,255,255,0.055)' : 'rgba(25,25,25,0.045)',
@@ -59,7 +72,7 @@ function inkFor(bgHex, axisLabelHex) {
 // group's members share one neutral dark→light ramp indicating leader vs.
 // each follower's position, rather than any single real per-category hex.
 export function legendItemsFor(slice) {
-  if (slice.chartType === 'table') return []; // tables carry their own column headers
+  if (slice.chartType === 'table' || slice.chartType === 'code') return []; // tables carry their own headers; code has none
   const visible = slice.series.filter(s => s.visible !== false);
   if (slice.chartType !== 'bar' || slice.bar?.colorMode === 'series') {
     return visible.map(s => ({
@@ -151,9 +164,17 @@ function downloadBlob(blob, filename) {
 export function composeExportCanvas(state, theme = 'light') {
   const { chartBgColor, chartAxisLabelHex } = resolveChartColors(state, theme);
   // A table tab exports its own drawn table in place of the chart canvas.
+  // …and a code tab its own drawn code panel, at the width it has on screen.
+  const codeWrap = document.querySelector('#codeCanvasWrap');
   const canvas = state.chartType === 'table'
     ? drawTableCanvas(state.table, tableColors(chartBgColor, chartAxisLabelHex, state.table?.accent),
         { scale: 2, base: ((state.fontSizes || {}).axis || 12) + 3 })
+    : state.chartType === 'code'
+    ? ((state.code?.text || '').trim()
+        ? drawCodeCanvas(state.code, codeColors(chartBgColor, chartAxisLabelHex, state.code?.accent), {
+            scale: 3, fontSize: codeFontSize(state.fontSizes), minWidth: codeWrap ? codeWrap.clientWidth : 0,
+          })
+        : null)
     : document.querySelector('#chartCanvasWrap canvas');
   if (!canvas || !canvas.width) return null;
 
@@ -170,7 +191,7 @@ export function composeExportCanvas(state, theme = 'light') {
   const items = legendItemsFor(state);
   const extras = (state.legendExtras || []);
   const legendPos = state.legendPosition || 'bottom';
-  const showLegend = legendPos !== 'hidden' && (items.length + extras.length) > 0;
+  const showLegend = state.chartType !== 'code' && legendPos !== 'hidden' && (items.length + extras.length) > 0;
   const stripTop = legendPos === 'top';
   const floating = showLegend && legendPos !== 'bottom' && !stripTop;
   const ringInk = state.chartType !== 'bar' && (state.markerStyle || 'outlined') === 'outlined'
@@ -578,6 +599,12 @@ function csvEscape(v) {
 }
 
 export function exportCsv(state) {
+  // a code tab's "data" is its source, so it downloads as a source file
+  if (state.chartType === 'code') {
+    const code = { ...defaultCode(), ...(state.code || {}) };
+    downloadBlob(new Blob([code.text], { type: 'text/plain' }), baseName(state) + '.' + codeExtension(code));
+    return true;
+  }
   if (state.chartType === 'table') {
     const lines = tableToGrid(state.table).map(r => r.map(csvEscape).join(','));
     downloadBlob(new Blob([lines.join('\n')], { type: 'text/csv' }), baseName(state) + '.csv');
@@ -617,6 +644,11 @@ export function exportXlsx(state) {
     if (!slice) return;
     const isBar = slice.chartType === 'bar';
     const multi = packed.datasets.length > 1;
+    if (slice.chartType === 'code') {
+      const aoa = [['line', 'code'], ...String(slice.code?.text || '').split('\n').map((l, i) => [i + 1, l])];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetNameFor(d.name || 'Code', used));
+      return;
+    }
     if (slice.chartType === 'table') {
       const aoa = tableToGrid(slice.table).map(r => r.map(v => { const n = Number(String(v).replace(/,/g, '')); return String(v).trim() !== '' && isFinite(n) ? n : v; }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), sheetNameFor(d.name || 'Table', used));
@@ -1013,6 +1045,17 @@ function buildRenderSpecs(packed, colors) {
     if (outlined) { const ik = chartInk(colors.chartBgColor); spec.ink = ik.marker; spec.labelInk = ik.label; }
     spec.legend.forEach(it => { if (it.kind === 'dot' && spec.ink) it.ring = spec.ink; });
 
+    if (slice.chartType === 'code') {
+      // drawn once into an image: the standalone page has no highlighter
+      spec.kind = 'table';
+      spec.legend = []; spec.fits = [];
+      const cv = (slice.code?.text || '').trim()
+        ? drawCodeCanvas(slice.code, codeColors(colors.chartBgColor, colors.chartAxisLabelHex, slice.code?.accent),
+            { scale: 2, fontSize: codeFontSize(packed.fontSizes) })
+        : null;
+      spec.html = cv ? `<img src="${cv.toDataURL('image/png')}" style="width:${cv.width / 2}px;max-width:100%;display:block" alt="code">` : '';
+      return spec;
+    }
     if (slice.chartType === 'table') {
       spec.kind = 'table';
       spec.legend = []; spec.fits = [];

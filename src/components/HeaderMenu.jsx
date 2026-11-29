@@ -80,6 +80,14 @@ function TrashIcon() {
     </svg>
   );
 }
+function CodeIcon() {
+  return (
+    <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points="16 18 22 12 16 6"/>
+      <polyline points="8 6 2 12 8 18"/>
+    </svg>
+  );
+}
 function MenuIcon() {
   return (
     <svg className="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -204,6 +212,12 @@ export default function HeaderMenu({ onToast, actions }) {
             style={{ display: 'none' }}
             onChange={handleImportJson}
           />
+
+          <div className="menu-divider" />
+          <div className="menu-caption">tools</div>
+          <button className="menu-item" onClick={via(actions.openCode)} disabled={state.chartType === 'code'}>
+            <CodeIcon /> Code mode (paste code → image)
+          </button>
         </div>
       )}
     </div>

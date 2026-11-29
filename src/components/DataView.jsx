@@ -7,6 +7,7 @@ import {
 } from '../lib/math';
 import ImportDialog from './ImportDialog';
 import TablePanel from './TablePanel';
+import { CodeTextView } from './CodePanel';
 import { useRowLimit, RowLimitBar } from './RowLimit';
 import Papa from 'papaparse';
 
@@ -307,6 +308,7 @@ export default function DataView() {
   const { series } = state;
   const isBar = state.chartType === 'bar';
   if (state.chartType === 'table') return <TablePanel />;
+  if (state.chartType === 'code') return <CodeTextView />;
 
   return (
     <div style={{

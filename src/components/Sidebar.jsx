@@ -1,5 +1,7 @@
 import { useStore, DEFAULT_FONT_SIZES, nextColorFor, STANDALONE_ACCENTS, shadesForFamily, shadesForParts } from '../store';
 import { defaultTable, tableFromGrid, gridFromText, tableFromSlice } from '../lib/table';
+import { defaultCode, codeLang } from '../lib/codeImage';
+import { LANGUAGES, LANGUAGE_IDS } from '../lib/codeHighlight';
 import { buildBarModel, POINT_LABEL_CAP, ERROR_DISPLAY } from '../lib/math';
 import StyleProfiles from './StyleProfiles';
 import { ColorSwatch } from './ColorPicker';
@@ -153,6 +155,10 @@ export default function Sidebar() {
   const setFont = (key, v) => set('fontSizes', { ...fs, [key]: v });
   const isBar = chartType === 'bar';
   const isTable = chartType === 'table';
+  const isCode = chartType === 'code';
+  const noAxes = isTable || isCode;   // card holds a table or code, not a plot
+  const code = { ...defaultCode(), ...(state.code || {}) };
+  const setCode = (patch) => set('code', { ...code, ...patch });
   const table = state.table || defaultTable();
   const setTable = (patch) => set('table', { ...table, ...patch });
   const [pasteText, setPasteText] = useState('');
@@ -228,6 +234,13 @@ export default function Sidebar() {
                 onClick={() => dispatch({ type: 'SET_MANY', patch: { chartType: 'table', table: state.table || defaultTable() } })}
               >
                 table
+              </button>
+              <button
+                className={`btn${isCode ? ' active' : ''}`}
+                style={{ flex: 1, justifyContent: 'center' }}
+                onClick={() => dispatch({ type: 'SET_MANY', patch: { chartType: 'code', code: state.code || defaultCode() } })}
+              >
+                code
               </button>
             </div>
             <div className="sidebar-hint" style={{ marginTop: 6 }}>
@@ -368,7 +381,56 @@ export default function Sidebar() {
           <div className="sidebar-hint">click any text in the table to edit it · right-click a column or row for highlight, move and delete</div>
         </CollapsibleSection>
 
-        <CollapsibleSection label="color key" hidden={isTable}>
+        <CollapsibleSection label="code" hidden={!isCode}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'end' }}>
+            <div className="field-group">
+              <label className="field-label">language</label>
+              <select value={code.lang || 'auto'} onChange={e => setCode({ lang: e.target.value })}>
+                <option value="auto">Auto ({LANGUAGES[codeLang({ ...code, lang: 'auto' })].label})</option>
+                {LANGUAGE_IDS.map(id => <option key={id} value={id}>{LANGUAGES[id].label}</option>)}
+              </select>
+            </div>
+            <div className="field-group">
+              <label className="field-label">accent</label>
+              <ColorSwatch color={code.accent || '#db6e42'} onChange={hex => setCode({ accent: hex })} />
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="field-group">
+              <label className="field-label" title="Lines to highlight. Or click lines in the card: drag or shift-click for a range, click a highlighted line to clear it">highlight lines</label>
+              <input type="text" value={code.highlight} placeholder="e.g. 3-5, 9" onChange={e => setCode({ highlight: e.target.value })} />
+            </div>
+            <div className="field-group">
+              <label className="field-label" title="Number of the first line, to match the real file">first line no.</label>
+              <input type="number" min="0" value={code.startLine} onChange={e => setCode({ startLine: e.target.value === '' ? 1 : Number(e.target.value) })} />
+            </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <div className="field-group">
+              <label className="field-label">line numbers</label>
+              <Toggle checked={code.lineNumbers} onChange={v => setCode({ lineNumbers: v })} />
+            </div>
+            <div className="field-group">
+              <label className="field-label" title="Dotted lines from each bracket to its partner (indent levels for Python)">bracket guides</label>
+              <Toggle checked={code.guides} onChange={v => setCode({ guides: v })} />
+            </div>
+            <div className="field-group">
+              <label className="field-label">colored brackets</label>
+              <Toggle checked={code.bracketColors} onChange={v => setCode({ bracketColors: v })} />
+            </div>
+            <div className="field-group">
+              <label className="field-label">language tag</label>
+              <Toggle checked={code.showTag} onChange={v => setCode({ showTag: v })} />
+            </div>
+            <div className="field-group">
+              <label className="field-label" title="Remove the indentation every line shares, for snippets copied from deep inside a function">trim shared indent</label>
+              <Toggle checked={code.dedent} onChange={v => setCode({ dedent: v })} />
+            </div>
+          </div>
+          <div className="sidebar-hint">click a line in the card to highlight it · drag or shift-click for a range · double-click to edit · the code size follows the "axis" type size</div>
+        </CollapsibleSection>
+
+        <CollapsibleSection label="color key" hidden={noAxes}>
           <div className="field-group">
             <label className="field-label">placement</label>
             <select value={legendPosition || 'bottom'} onChange={e => set('legendPosition', e.target.value)}>
@@ -562,7 +624,7 @@ export default function Sidebar() {
         )}
 
         {/* ── AXES ── */}
-        <CollapsibleSection label="axes" hidden={isTable}>
+        <CollapsibleSection label="axes" hidden={noAxes}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             <div className="field-group">
               <label className="field-label">{isBar ? 'category label' : 'x label'}</label>
@@ -759,7 +821,7 @@ export default function Sidebar() {
         </CollapsibleSection>
 
         {/* ── DATA SERIES ── */}
-        <CollapsibleSection label="data series" hidden={isTable}>
+        <CollapsibleSection label="data series" hidden={noAxes}>
           <div className="series-list">
             {series.map(s => <SeriesCard key={s.id} series={s} />)}
           </div>

@@ -18,6 +18,8 @@ import ChartLegend from './components/ChartLegend';
 import HomeGallery from './components/HomeGallery';
 import CommandPalette from './components/CommandPalette';
 import GraphImportDialog from './components/GraphImportDialog';
+import CodePanel from './components/CodePanel';
+import { defaultCode } from './lib/codeImage';
 import { useContextMenu } from './components/ContextMenu';
 import {
   exportPng, exportPdf, exportCsv, exportXlsx, exportStandaloneHtml,
@@ -86,6 +88,7 @@ export default function App() {
   const inEditor = state.screen === 'editor';
   const isBar = state.chartType === 'bar';
   const isTable = state.chartType === 'table';
+  const isCode = state.chartType === 'code';
   const viewMode = state.viewMode || 'plot';
 
   useEffect(() => {
@@ -141,7 +144,7 @@ export default function App() {
   // captured synchronously at call time.
   const doSave = async (id, stateArg = state) => {
     const thumb = stateArg.screen === 'editor' && (stateArg.viewMode || 'plot') === 'plot'
-      ? captureThumbnail(document.querySelector('#chartCanvasWrap canvas'))
+      ? captureThumbnail(document.querySelector('#chartCanvasWrap canvas, #codeCanvasWrap canvas'))
       : null;
     const ok = await saveGraph(id, packState(stateArg), thumb);
     if (ok && !usageWarnedRef.current && (await estimateUsage()).nearlyFull) {
@@ -294,6 +297,21 @@ export default function App() {
     },
     resetZoom: () => chartApiRef.current?.resetZoom(),
     openImport: () => setImportOpen(true),
+    // Code mode: this tab becomes a code card (its data stays, switching the
+    // chart type back brings it back). From the gallery, a fresh graph.
+    openCode: () => {
+      if (!inEditor) {
+        const dp = defaultProfile();
+        const blank = withStyle(rekeySeries(createBlankState()), dp.settings, dp.id);
+        const st = { ...blank, chartType: 'code', code: defaultCode() };
+        const id = newGraphId();
+        saveGraph(id, packState(st), null);
+        dispatch({ type: 'LOAD_STATE', state: { ...st, currentGraphId: id } });
+        setToast('New code graph: paste your code into the card');
+        return;
+      }
+      dispatch({ type: 'SET_MANY', patch: { chartType: 'code', code: state.code || defaultCode(), viewMode: 'plot' } });
+    },
     // Whole-graph import → a NEW library graph (datasets, series, axes, titles).
     importGraph: async (parsed) => {
       if (inEditor && !state.currentGraphId &&
@@ -339,7 +357,7 @@ export default function App() {
     { label: 'Export PDF', onClick: actions.exportPdf },
     { label: 'Copy shareable link', onClick: actions.shareLink },
     { divider: true },
-    { label: 'Reset zoom', disabled: isBar, onClick: actions.resetZoom },
+    { label: 'Reset zoom', disabled: isBar || isTable || isCode, onClick: actions.resetZoom },
   ]);
 
   // ── Legend ─────────────────────────────────────────────────────────────────
@@ -350,7 +368,7 @@ export default function App() {
   const legendPos = state.legendPosition || 'bottom';
   const floatingLegend = ['top-right', 'top-left', 'bottom-right', 'bottom-left'].includes(legendPos);
   const legendExtras = state.legendExtras || [];
-  const showLegend = legendPos !== 'hidden' && (legendItems.length + legendExtras.length) > 0;
+  const showLegend = !isCode && legendPos !== 'hidden' && (legendItems.length + legendExtras.length) > 0;
   // "Above plot" shares the header row with the title (no wasted strip);
   // a centered title keeps the key on its own row so the title stays centered.
   const keyBesideTitle = legendPos === 'top' && showLegend && (state.titleAlign || 'left') !== 'center';
@@ -446,7 +464,7 @@ export default function App() {
                   {legendPos === 'top' && showLegend && !keyBesideTitle && (
                     <ChartLegend items={legendItems} extras={legendExtras} top />
                   )}
-                  {isTable ? <TablePanel /> : (
+                  {isTable ? <TablePanel /> : isCode ? <CodePanel /> : (
                   <div className="chart-plot-region">
                     <ChartPanel ref={chartApiRef} state={debouncedState} />
                     {floatingLegend && showLegend && (
@@ -467,12 +485,14 @@ export default function App() {
                   as drawn islands in PNG/PDF/HTML exports). Series with fit
                   'none' contribute nothing, so the row costs no space when
                   fitting is off. */}
-              {!isBar && !isTable && (
+              {!isBar && !isTable && !isCode && (
                 <FitCards series={state.series} xLabel={state.xLabel} yLabel={state.yLabel} />
               )}
 
               <div className="editor-foot-hint">
-                {isTable
+                {isCode
+                  ? 'click a line to highlight it · drag or shift-click for a range · double-click to edit · right-click for export'
+                  : isTable
                   ? 'click any text to edit · type "67.7% (with tools)" for a note · right-click a column or row for more · ⌘K for commands'
                   : isBar
                   ? 'right-click the chart for export options · ⌘K for commands'
