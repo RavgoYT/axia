@@ -1126,9 +1126,16 @@ function buildRenderSpecs(packed, colors) {
         const pad = (hi - lo) * 0.08 || 1;
         let a = lo - pad, b = hi + pad;
         if (fit.requiresPositive && a <= 0) a = lo;
+        if (fit.requiresNegative && b >= 0) b = hi;
         const curve = [];
+        let prevX = a;
         for (let i = 0; i <= 60; i++) {
           const x = a + (b - a) * (i / 60);
+          if (fit.breakAt !== undefined && i > 0 && (prevX - fit.breakAt) * (x - fit.breakAt) <= 0) {
+            curve.push({ x: fit.breakAt, y: null });   // gap at the pole
+          }
+          prevX = x;
+          if (fit.breakAt !== undefined && x === fit.breakAt) continue;
           const y = fit.predict(x);
           if (isFinite(y)) curve.push({ x, y });
         }

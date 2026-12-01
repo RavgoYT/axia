@@ -379,6 +379,11 @@ export default function SeriesCard({ series: s }) {
               <span>power fits require all x &gt; 0 and y &gt; 0</span>
             </div>
           )}
+          {!isBar && !fit.valid && s.fitType !== 'none' && fit.requiresNonZeroX && (
+            <div className="fit-line" style={{ color: 'var(--text-3)' }}>
+              <span>inverse fits need every x ≠ 0 (there's no 1/x at 0)</span>
+            </div>
+          )}
           {!isBar && !fit.valid && s.fitType !== 'none' && fit.requiresPositiveY && (
             <div className="fit-line" style={{ color: 'var(--text-3)' }}>
               <span>exponential fits require all y &gt; 0</span>

@@ -464,11 +464,20 @@ const ChartPanel = forwardRef(function ChartPanel({ state }, ref) {
         // power/exponential fits with a positivity requirement shouldn't
         // extend the curve into x <= 0 (undefined / non-physical region)
         if (fit.requiresPositive && lo <= 0) lo = minX;
+        if (fit.requiresNegative && hi >= 0) hi = maxX;
 
         const SAMPLES = 60;
         const curve = [];
+        let prevX = lo;
         for (let i = 0; i <= SAMPLES; i++) {
           const x = lo + (hi - lo) * (i / SAMPLES);
+          // a curve with a pole (inverse fit) gets a gap there, not a
+          // vertical line joining -infinity to +infinity
+          if (fit.breakAt !== undefined && i > 0 && (prevX - fit.breakAt) * (x - fit.breakAt) <= 0) {
+            curve.push({ x: fit.breakAt, y: null });
+          }
+          prevX = x;
+          if (x === fit.breakAt) continue;
           const y = fit.predict(x);
           if (isFinite(y)) curve.push({ x, y });
         }

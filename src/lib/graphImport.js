@@ -31,7 +31,7 @@ const ALIASES = {
 
 const ERR_SUFFIX = /(?:[\s_-]*(?:err|error|sigma|sd|std|unc|uncertainty|±))$/i;
 
-export const FIT_VALUES = ['none', 'linear', 'quadratic', 'cubic', 'power', 'exponential'];
+export const FIT_VALUES = ['none', 'linear', 'quadratic', 'cubic', 'power', 'exponential', 'inverse'];
 export const SHAPE_VALUES = ['circle', 'rect', 'triangle', 'cross', 'crossRot', 'star', 'dash'];
 
 const norm = (s) => String(s ?? '').toLowerCase().replace(/[^a-z]/g, '');

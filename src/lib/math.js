@@ -331,6 +331,7 @@ export const FIT_TYPES = [
   { value: 'cubic',       label: 'Cubic' },
   { value: 'power',       label: 'Power (y = a·xᵇ)' },
   { value: 'exponential', label: 'Exponential (y = a·eᵇˣ)' },
+  { value: 'inverse',     label: 'Inverse (y = a/x + b)' },
 ];
 
 // ── Unified fit dispatcher ──────────────────────────────────────────────────
@@ -405,6 +406,39 @@ export function computeFit(rows, fitType) {
       equation: (xL, yL) => fit.valid
         ? `${yL || 'y'} = (${fmt(fit.params[0])})·e^((${fmt(fit.params[1])})·${xL || 'x'})`
         : '',
+    };
+  }
+
+  if (type === 'inverse') {
+    // y = a/x + b is a straight line in u = 1/x, so this is the linear fit
+    // (same y-error weighting, same parameter errors) run on 1/x: a is the
+    // slope and b the intercept there. x = 0 has no 1/x, so any point at
+    // x = 0 makes the fit invalid rather than being silently dropped.
+    const pts = rows
+      .map(r => ({ x: num(r.x), y: num(r.y), xerr: num(r.xerr), yerr: num(r.yerr), label: r.label || '' }))
+      .filter(p => p.x !== null && p.y !== null);
+    const n = pts.length;
+    if (pts.some(p => p.x === 0)) return { pts, n, valid: false, type, requiresNonZeroX: true };
+    const fit = linFit(rows
+      .filter(r => num(r.x) !== null && num(r.y) !== null)
+      .map(r => ({ ...r, x: 1 / num(r.x), xerr: '' })));
+    if (!fit.valid) return { pts, n, valid: false, type };
+    const a = fit.slope, b = fit.intercept;
+    return {
+      pts, n, valid: true, type,
+      params: [a, b],
+      paramErrs: [fit.slopeErr, fit.interceptErr],
+      paramNames: ['a', 'b'],
+      r2: fit.r2,               // same residuals either way, so r² carries over
+      chi2: null, redChi2: null,
+      weighted: fit.weighted,
+      predict: (x) => a / x + b,
+      // the curve has a pole at x = 0: keep it on the data's side, and
+      // break the line there if the data spans both sides
+      requiresPositive: pts.every(p => p.x > 0) || undefined,
+      requiresNegative: pts.every(p => p.x < 0) || undefined,
+      breakAt: 0,
+      equation: (xL, yL) => `${yL || 'y'} = (${fmt(a)}) / ${xL || 'x'} + (${fmt(b)})`,
     };
   }
 

@@ -28,7 +28,7 @@ SETTINGS (all optional)
 #yscale: linear | log
 #xrange: <min>, <max>                leave a side empty for auto, e.g.  #yrange: 0,
 #yrange: <min>, <max>
-#fit: none | linear | quadratic | cubic | power | exponential   (default none)
+#fit: none | linear | quadratic | cubic | power | exponential | inverse   (default none)
 #labels: on | off                    draw the Label column's text on the chart (default off)
 #errors: auto | bars | band | off    auto = error bars when zoomed in enough to read, a shaded band when dense
 #draw: auto | points | line | both   how every series is drawn (auto = points, turning into a line when crowded)
