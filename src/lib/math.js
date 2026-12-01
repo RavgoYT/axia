@@ -11,6 +11,56 @@ export function fmt(v, digits = 4) {
   return parseFloat(v.toFixed(digits)).toString();
 }
 
+// ── Rounding to the uncertainty ──
+// The lab rule: the uncertainty gets one significant figure (two when it
+// starts with a 1, since rounding 0.14 to 0.1 throws away 40% of it), and
+// the value is rounded to the same decimal place. "2213.5286 ± 185.7006"
+// becomes "2210 ± 190". Very big or small numbers share one power of ten:
+// "(1.23 ± 0.05)×10⁻⁶".
+const SUP = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const sup = (n) => String(n).split('').map(c => SUP[c] ?? c).join('');
+
+function roundToErr(v, err) {
+  if (!isFinite(v) || !isFinite(err) || err <= 0) return null;
+  const e = Math.floor(Math.log10(err));
+  const lead = Math.floor(err / 10 ** e + 1e-9);
+  let place = e - (lead === 1 ? 1 : 0);          // power of ten of the last kept digit
+  let er = Math.round(err / 10 ** place) * 10 ** place;
+  // rounding can carry into a new leading 1 (0.96 → 1.0): keep two figures then
+  if (lead !== 1 && er >= 10 ** (e + 1) * (1 - 1e-12)) {
+    place = e;
+    er = Math.round(err / 10 ** place) * 10 ** place;
+  }
+  return { v: Math.round(v / 10 ** place) * 10 ** place, err: er, place };
+}
+
+function fixedAt(x, place) {
+  const s = x.toFixed(Math.max(0, -place));
+  return /^-0(\.0*)?$/.test(s) ? s.slice(1) : s;   // no "-0"
+}
+
+/** "value ± err", both rounded to the uncertainty. Falls back to fmt when there's no error. */
+export function fmtPM(v, err) {
+  const r = roundToErr(v, err);
+  if (!r) return err === null || err === undefined ? fmt(v) : `${fmt(v)} ± ${fmt(err)}`;
+  const big = Math.max(Math.abs(r.v), r.err);
+  const exp = big > 0 ? Math.floor(Math.log10(big)) : 0;
+  if (exp >= 6 || exp <= -4) {
+    const k = 10 ** exp, place = r.place - exp;
+    return `(${fixedAt(r.v / k, place)} ± ${fixedAt(r.err / k, place)})×10${sup(exp)}`;
+  }
+  return `${fixedAt(r.v, r.place)} ± ${fixedAt(r.err, r.place)}`;
+}
+
+/** Just the value, rounded the same way (for equations). */
+export function fmtVal(v, err) {
+  const r = roundToErr(v, err);
+  if (!r) return fmt(v);
+  const exp = Math.abs(r.v) > 0 ? Math.floor(Math.log10(Math.abs(r.v))) : 0;
+  if (exp >= 6 || exp <= -4) return fixedAt(r.v / 10 ** exp, r.place - exp) + '×10' + sup(exp);
+  return fixedAt(r.v, r.place);
+}
+
 export function formatImportValue(v) {
   if (!v && v !== 0) return '';
   const n = parseFloat(v);
@@ -358,7 +408,7 @@ export function computeFit(rows, fitType) {
       chi2: null, redChi2: null,
       predict: fit.valid ? (x => fit.slope * x + fit.intercept) : null,
       equation: (xL, yL) => fit.valid
-        ? `${yL || 'y'} = (${fmt(fit.slope)})·${xL || 'x'} + (${fmt(fit.intercept)})`
+        ? `${yL || 'y'} = (${fmtVal(fit.slope, fit.slopeErr)})·${xL || 'x'} + (${fmtVal(fit.intercept, fit.interceptErr)})`
         : '',
     };
   }
@@ -378,9 +428,10 @@ export function computeFit(rows, fitType) {
         if (!fit.valid) return '';
         const x = xL || 'x';
         const terms = fit.params.map((c, i) => {
-          if (i === 0) return `(${fmt(c)})`;
-          if (i === 1) return `(${fmt(c)})·${x}`;
-          return `(${fmt(c)})·${x}^${i}`;
+          const cs = fmtVal(c, fit.paramErrs?.[i]);
+          if (i === 0) return `(${cs})`;
+          if (i === 1) return `(${cs})·${x}`;
+          return `(${cs})·${x}^${i}`;
         });
         return `${yL || 'y'} = ${terms.reverse().join(' + ')}`;
       },
@@ -393,7 +444,7 @@ export function computeFit(rows, fitType) {
       ...fit, type,
       paramNames: ['a', 'b'],
       equation: (xL, yL) => fit.valid
-        ? `${yL || 'y'} = (${fmt(fit.params[0])})·${xL || 'x'}^(${fmt(fit.params[1])})`
+        ? `${yL || 'y'} = (${fmtVal(fit.params[0], fit.paramErrs?.[0])})·${xL || 'x'}^(${fmtVal(fit.params[1], fit.paramErrs?.[1])})`
         : '',
     };
   }
@@ -404,7 +455,7 @@ export function computeFit(rows, fitType) {
       ...fit, type,
       paramNames: ['a', 'b'],
       equation: (xL, yL) => fit.valid
-        ? `${yL || 'y'} = (${fmt(fit.params[0])})·e^((${fmt(fit.params[1])})·${xL || 'x'})`
+        ? `${yL || 'y'} = (${fmtVal(fit.params[0], fit.paramErrs?.[0])})·e^((${fmtVal(fit.params[1], fit.paramErrs?.[1])})·${xL || 'x'})`
         : '',
     };
   }
@@ -423,6 +474,34 @@ export function computeFit(rows, fitType) {
       .filter(r => num(r.x) !== null && num(r.y) !== null)
       .map(r => ({ ...r, x: 1 / num(r.x), xerr: '' })));
     if (!fit.valid) return { pts, n, valid: false, type };
+
+    // Lots of 1/x laws have no offset (rate = T/N, I = V/R, P = k/V). When b
+    // comes out as zero within twice its own uncertainty, the data can't tell
+    // b from 0, so the simpler y = a/x is the honest fit and is used instead
+    // (the card says so). Needs at least 3 points for b to have an error.
+    const bErr = fit.interceptErr;
+    if (n >= 3 && bErr !== null && isFinite(bErr) && bErr > 0 && Math.abs(fit.intercept) < 2 * bErr) {
+      const P = pts.map(p => ({ u: 1 / p.x, y: p.y, w: p.yerr !== null && p.yerr > 0 ? 1 / (p.yerr * p.yerr) : 1 }));
+      const Suu = P.reduce((s, p) => s + p.w * p.u * p.u, 0);
+      const a0 = P.reduce((s, p) => s + p.w * p.u * p.y, 0) / Suu;
+      const ssRes = P.reduce((s, p) => s + (p.y - a0 * p.u) ** 2, 0);
+      const meanY = P.reduce((s, p) => s + p.y, 0) / n;
+      const ssTot = P.reduce((s, p) => s + (p.y - meanY) ** 2, 0);
+      const aErr = fit.weighted ? Math.sqrt(1 / Suu) : Math.sqrt(ssRes / (n - 1) / Suu);
+      return {
+        pts, n, valid: true, type,
+        params: [a0], paramErrs: [aErr], paramNames: ['a'],
+        r2: ssTot === 0 ? 1 : 1 - ssRes / ssTot,
+        chi2: null, redChi2: null, weighted: fit.weighted,
+        predict: (x) => a0 / x,
+        requiresPositive: pts.every(p => p.x > 0) || undefined,
+        requiresNegative: pts.every(p => p.x < 0) || undefined,
+        breakAt: 0,
+        note: `b came out as ${fmtPM(fit.intercept, bErr)}, zero within its error, so this is y = a/x`,
+        equation: (xL, yL) => `${yL || 'y'} = (${fmtVal(a0, aErr)}) / ${xL || 'x'}`,
+      };
+    }
+
     const a = fit.slope, b = fit.intercept;
     return {
       pts, n, valid: true, type,
@@ -438,7 +517,7 @@ export function computeFit(rows, fitType) {
       requiresPositive: pts.every(p => p.x > 0) || undefined,
       requiresNegative: pts.every(p => p.x < 0) || undefined,
       breakAt: 0,
-      equation: (xL, yL) => `${yL || 'y'} = (${fmt(a)}) / ${xL || 'x'} + (${fmt(b)})`,
+      equation: (xL, yL) => `${yL || 'y'} = (${fmtVal(a, fit.slopeErr)}) / ${xL || 'x'} + (${fmtVal(b, fit.interceptErr)})`,
     };
   }
 

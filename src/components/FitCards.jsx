@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { gsap } from 'gsap';
-import { computeFit, fmt } from '../lib/math';
+import { computeFit, fmt, fmtPM } from '../lib/math';
 
 function FitCard({ s, xLabel, yLabel }) {
   const fit = computeFit(s.rows, s.fitType);
@@ -60,7 +60,7 @@ function FitCard({ s, xLabel, yLabel }) {
                 <span key={name}>
                   {name}{' '}
                   <span ref={el => { paramRefs.current[i] = el; }} className="val accentv">
-                    {err !== null && err !== undefined ? `${fmt(val)} ± ${fmt(err)}` : fmt(val)}
+                    {fmtPM(val, err)}
                   </span>
                 </span>
               );
@@ -76,6 +76,9 @@ function FitCard({ s, xLabel, yLabel }) {
               </span>
             )}
           </div>
+          {fit.note && (
+            <div className="fit-line" style={{ color: 'var(--text-3)' }}><span>{fit.note}</span></div>
+          )}
           <div className="fit-line" style={{ color: 'var(--text-3)' }}>
             <span>{fit.equation ? fit.equation(xLabel, yLabel) : ''}</span>
           </div>

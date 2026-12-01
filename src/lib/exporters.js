@@ -20,7 +20,7 @@
 // JPEG fallback otherwise.
 
 import * as XLSX from 'xlsx';
-import { computeFit, fmt, buildBarModel, POINT_LABEL_CAP, viewStyle, isXSorted, dashFor, chartInk, axisPlan } from './math';
+import { computeFit, fmt, fmtPM, buildBarModel, POINT_LABEL_CAP, viewStyle, isXSorted, dashFor, chartInk, axisPlan } from './math';
 import { drawTableCanvas, tableColors, tableToGrid, tableHTML } from './table';
 import { drawCodeCanvas, codeColors, codeFontSize, codeExtension, defaultCode } from './codeImage';
 import {
@@ -113,7 +113,7 @@ export function fitSummariesFor(slice) {
       const err = fit.paramErrs?.[i];
       const v = fit.params?.[i];
       if (v === undefined || v === null) return null;
-      return `${nm} ${err !== null && err !== undefined ? `${fmt(v)} ± ${fmt(err)}` : fmt(v)}`;
+      return `${nm} ${fmtPM(v, err)}`;
     }).filter(Boolean);
     params.push(`r² ${fmt(fit.r2, 5)}`);
     if (fit.redChi2 !== null && fit.redChi2 !== undefined) params.push(`χ²ᵣ ${fmt(fit.redChi2, 4)}`);
@@ -123,7 +123,7 @@ export function fitSummariesFor(slice) {
       name: s.name,
       color: s.color,
       params: params.join('   '),
-      equation: fit.equation ? fit.equation(slice.xLabel, slice.yLabel) : '',
+      equation: (fit.equation ? fit.equation(slice.xLabel, slice.yLabel) : '') + (fit.note ? `  ·  ${fit.note}` : ''),
     });
   });
   return out;

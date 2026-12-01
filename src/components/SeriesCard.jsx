@@ -3,7 +3,7 @@ import { gsap } from 'gsap';
 import { useStore } from '../store';
 import { ColorSwatch } from './ColorPicker';
 import {
-  computeFit, fmt, parseXYImportRows, parseBarImportRows,
+  computeFit, fmt, fmtPM, parseXYImportRows, parseBarImportRows,
   POINT_SHAPES, FIT_TYPES, DRAW_AS, LINE_STYLES, LINE_SHAPES, describeSeries,
 } from '../lib/math';
 import ImportDialog from './ImportDialog';
@@ -359,7 +359,7 @@ export default function SeriesCard({ series: s }) {
                     <span key={name}>
                       {i > 0 ? ' · ' : ''}{name}{' '}
                       <span className="val accentv">
-                        {err !== null && err !== undefined ? `${fmt(val)} ± ${fmt(err)}` : fmt(val)}
+                        {fmtPM(val, err)}
                       </span>
                     </span>
                   );
@@ -373,6 +373,9 @@ export default function SeriesCard({ series: s }) {
                 )}
               </span>
             </div>
+          )}
+          {!isBar && fit.valid && fit.note && (
+            <div className="fit-line" style={{ color: 'var(--text-3)' }}><span>{fit.note}</span></div>
           )}
           {!isBar && !fit.valid && s.fitType !== 'none' && fit.requiresPositive && (
             <div className="fit-line" style={{ color: 'var(--text-3)' }}>
