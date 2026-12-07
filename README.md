@@ -1,3 +1,5 @@
+![Beautiful Charts](showcase/midnight.png)
+
 # Axia
 
 **A graphing tool for lab reports, research and anything else that deserves a better figure than Excel's defaults.**
